@@ -415,4 +415,213 @@ public static void ps_findMostUsedDriverlessCar(String sql) {
         sqlQuery(Database.conn, ps);
     }
 
+    public static boolean TransactionRentRobot(
+        int rentalNumber,
+        String customerSsn,
+        String robotSerialNumber,
+        String checkOutDate,
+        String dueDate) {
+            Connection conn = Database.conn;
+        if (conn == null) {
+            System.out.println("Database connection is not initialized.");
+            return false;
+        }
+        String insertOrderSql =
+                "INSERT INTO Rental_Order (" +
+                "Rental_Number, Customer_SSN, Robot_Serial_Number, " +
+                "DC_Serial_Number_Pickup, DC_Serial_Number_Dropoff, " +
+                "Check_Out_Date, Due_Date, Return_Date, Status, Fees" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String updateRobotSql =
+                "UPDATE Robot SET Status = ? WHERE Robot_Serial_Number = ?";
+        boolean prevAutoCommit = true;
+        try {
+            prevAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+
+            try (PreparedStatement orderPs = conn.prepareStatement(insertOrderSql);
+                PreparedStatement robotPs = conn.prepareStatement(updateRobotSql)) {
+
+                orderPs.setInt(1, rentalNumber);
+                orderPs.setString(2, customerSsn);
+                orderPs.setString(3, robotSerialNumber);
+                orderPs.setNull(4, java.sql.Types.VARCHAR);
+                orderPs.setNull(5, java.sql.Types.VARCHAR);
+                orderPs.setString(6, checkOutDate);
+                orderPs.setString(7, dueDate);
+                orderPs.setNull(8, java.sql.Types.VARCHAR);
+                orderPs.setString(9, "Active");
+                orderPs.setDouble(10, 0.0);
+                orderPs.executeUpdate();
+
+                robotPs.setString(1, "Rented");
+                robotPs.setString(2, robotSerialNumber);
+                int rowsUpdated = robotPs.executeUpdate();
+                if (rowsUpdated == 0) {
+                    throw new SQLException("Robot not found: " + robotSerialNumber);
+                }
+            }
+
+            conn.commit();
+            System.out.println("Rental order and robot status committed.");
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error renting robot, rolling back: " + e.getMessage());
+            try {
+                conn.rollback();
+                System.out.println("Rollback complete.");
+            } catch (SQLException f) {
+                System.out.println("Rollback failed: " + f.getMessage());
+            }
+            return false;
+        } finally {
+            try {
+                if (!conn.isClosed()) {
+                    conn.setAutoCommit(prevAutoCommit);
+                }
+            } catch (SQLException g) {
+                System.out.println("Failed to restore auto-commit: " + g.getMessage());
+            }
+        }
+    }
+
+    public static boolean TransactionAddRobot(
+            String Robot_Serial_Number,
+            String Status,
+            String Warranty_Expiration,
+            String Robot_Model_Number,
+            String Facility_State,
+            String Facility_City,
+            String Facility_Street_Address) {
+
+        Connection conn = Database.conn;
+        if (conn == null) {
+            System.out.println("Database connection is not initialized.");
+            return false;
+        }
+
+        String sqlRobot = "INSERT INTO Robot(Robot_Serial_Number, Status, Warranty_Expiration, Robot_Model_Number)"
+                + " VALUES (?, ?, ?, ?);";
+        String sqlFacility = "INSERT INTO FACILITY(Robot_Serial_Number, Facility_State, Facility_City, Facility_Street_Address)"
+                + " VALUES (?, ?, ?, ?);";
+
+        boolean prevAutoCommit = true;
+        try {
+            prevAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+
+            try (PreparedStatement robotPreparedStatement = conn.prepareStatement(sqlRobot);
+                 PreparedStatement assetPreparedStatement = conn.prepareStatement(sqlFacility)) {
+
+                robotPreparedStatement.setString(1, Robot_Serial_Number);
+                robotPreparedStatement.setString(2, Status);
+                robotPreparedStatement.setString(3, Warranty_Expiration);
+                robotPreparedStatement.setString(4, Robot_Model_Number);
+                robotPreparedStatement.executeUpdate();
+
+                assetPreparedStatement.setString(1, Robot_Serial_Number);
+                assetPreparedStatement.setString(2, Facility_State);
+                assetPreparedStatement.setString(3, Facility_City);
+                assetPreparedStatement.setString(4, Facility_Street_Address);
+                assetPreparedStatement.executeUpdate();
+            }
+
+            conn.commit();
+            System.out.println("Robot and facility asset committed.");
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error adding the robot. Transaction rolling back: " + e.getMessage());
+            try {
+                conn.rollback();
+                System.out.println("Rollback complete.");
+            } catch (SQLException f) {
+                System.out.println("Rollback failed: " + f.getMessage());
+            }
+            return false;
+        } finally {
+            try {
+                if (!conn.isClosed()) {
+                    conn.setAutoCommit(prevAutoCommit);
+                }
+            } catch (SQLException g) {
+                System.out.println("Failed to restore auto-commit: " + g.getMessage());
+            }
+        }
+    }
+
+    public static boolean TransactionReturnEquipment(int rentalNumber, String returnDate) {
+        Connection conn = Database.conn;
+        if (conn == null) {
+            System.out.println("Database connection is not initialized.");
+            return false;
+        }
+
+        String getOrderSql =
+                "SELECT Robot_Serial_Number FROM Rental_Order WHERE Rental_Number = ?";
+        String updateOrderSql =
+                "UPDATE Rental_Order SET Return_Date = ?, Status = ? WHERE Rental_Number = ?";
+        String updateRobotSql =
+                "UPDATE Robot SET Status = ? WHERE Robot_Serial_Number = ?";
+
+        boolean prevAutoCommit = true;
+        try {
+            prevAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+
+            String robotSerialNumber;
+            try (PreparedStatement getPs = conn.prepareStatement(getOrderSql)) {
+                getPs.setInt(1, rentalNumber);
+                try (ResultSet rs = getPs.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new SQLException("Rental order not found: " + rentalNumber);
+                    }
+                    robotSerialNumber = rs.getString("Robot_Serial_Number");
+                }
+            }
+
+            try (PreparedStatement orderPs = conn.prepareStatement(updateOrderSql)) {
+                orderPs.setString(1, returnDate);
+                orderPs.setString(2, "Returned");
+                orderPs.setInt(3, rentalNumber);
+                int updatedOrders = orderPs.executeUpdate();
+                if (updatedOrders == 0) {
+                    throw new SQLException("Failed to update rental order: " + rentalNumber);
+                }
+            }
+
+            if (robotSerialNumber != null) {
+                try (PreparedStatement robotPs = conn.prepareStatement(updateRobotSql)) {
+                    robotPs.setString(1, "Available");
+                    robotPs.setString(2, robotSerialNumber);
+                    int updatedRobots = robotPs.executeUpdate();
+                    if (updatedRobots == 0) {
+                        throw new SQLException("Robot not found: " + robotSerialNumber);
+                    }
+                }
+            }
+
+            conn.commit();
+            System.out.println("Equipment return and robot status committed.");
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error returning equipment. Transaction rolling back: " + e.getMessage());
+            try {
+                conn.rollback();
+                System.out.println("Rollback complete.");
+            } catch (SQLException f) {
+                System.out.println("Rollback failed: " + f.getMessage());
+            }
+            return false;
+        } finally {
+            try {
+                if (!conn.isClosed()) {
+                    conn.setAutoCommit(prevAutoCommit);
+                }
+            } catch (SQLException g) {
+                System.out.println("Failed to restore auto-commit: " + g.getMessage());
+            }
+        }
+    }
+
+    
 }
