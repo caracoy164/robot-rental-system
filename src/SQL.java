@@ -502,7 +502,7 @@ public static void ps_findMostUsedDriverlessCar(String sql) {
 
         String sqlRobot = "INSERT INTO Robot(Robot_Serial_Number, Status, Warranty_Expiration, Robot_Model_Number)"
                 + " VALUES (?, ?, ?, ?);";
-        String sqlFacility = "INSERT INTO FACILITY(Robot_Serial_Number, Facility_State, Facility_City, Facility_Street_Address)"
+        String sqlFacility = "INSERT INTO FACILITY_ASSETS(Serial_Number, Facility_State, Facility_City, Facility_Street_Address)"
                 + " VALUES (?, ?, ?, ?);";
 
         boolean prevAutoCommit = true;
