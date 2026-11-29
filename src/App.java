@@ -148,7 +148,7 @@ public class App {
     }
 
     
-    private static void addRobot() {
+    private static void OldAddRobot() {
         //not doing any check for any attribute value except for date because foreign key/primary keys in the databse will do it anyway.
         System.out.print("Serial number: ");
         String serialNumber = scanner.nextLine().trim();
@@ -190,6 +190,55 @@ public class App {
         String assetSql= "INSERT INTO Facility_Assets VALUES(?,?,?,?)";
         SQL.ps_AddFacilityAsset(assetSql, serialNumber, state, city, adress);
         System.out.println("Robot added successfully.");
+    }
+
+ private static void addRobot() {
+        System.out.println("\n=== Add Robot ===");
+
+        System.out.print("Serial number: ");
+        String serialNumber = scanner.nextLine().trim();
+
+        System.out.print("Status: ");
+        String status = scanner.nextLine().trim();
+
+        System.out.print("Warranty expiration (YYYY-MM-DD): ");
+        LocalDate warrantyExpiration;
+        try {
+            warrantyExpiration = LocalDate.parse(scanner.nextLine().trim());
+        } catch (Exception e) {
+            System.out.println("Invalid date. Robot was not added.");
+            return;
+        }
+
+        System.out.print("Robot model number (press Enter to leave blank): ");
+        String robotModelNumber = scanner.nextLine().trim();
+        if (robotModelNumber.isEmpty()) {
+            robotModelNumber = null;
+        }
+
+        System.out.print("Facility state: ");
+        String state = scanner.nextLine().trim();
+
+        System.out.print("Facility city: ");
+        String city = scanner.nextLine().trim();
+
+        System.out.print("Facility street address: ");
+        String address = scanner.nextLine().trim();
+
+        boolean success = SQL.TransactionAddRobot(
+                serialNumber,
+                status,
+                warrantyExpiration.toString(),
+                robotModelNumber,
+                state,
+                city,
+                address);
+
+        if (success) {
+            System.out.println("Robot added successfully.");
+        } else {
+            System.out.println("Adding robot failed and was rolled back.");
+        }
     }
 
     private static void listRobots() {
@@ -451,7 +500,7 @@ public class App {
         }
     }
 
-    private static void rentRobot() {
+    private static void rentRobotOld() {
         System.out.println("\n=== Rent a Robot ===");
 
         int rentalNumber;
@@ -494,7 +543,51 @@ public class App {
         System.out.println("Rental order information entered successfully.");
     }
 
-    private static void returnEquipment() {
+    private static void rentRobot() {
+        System.out.println("\n=== Rent a Robot ===");
+
+        int rentalNumber;
+        try {
+            System.out.print("Enter rental number: ");
+            rentalNumber = Integer.parseInt(scanner.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid rental number.");
+            return;
+        }
+
+        System.out.print("Enter customer SSN: ");
+        String customerSSN = scanner.nextLine().trim();
+
+        System.out.print("Enter robot serial number: ");
+        String robotSerialNumber = scanner.nextLine().trim();
+
+        LocalDate checkOutDate = readDate("Check out date (YYYY-MM-DD): ");
+        if (checkOutDate == null) {
+            System.out.println("Invalid date, so rental order not created.");
+            return;
+        }
+
+        LocalDate dueDate = readDate("Due date (YYYY-MM-DD): ");
+        if (dueDate == null || dueDate.isBefore(checkOutDate)) {
+            System.out.println("Invalid due date, so rental order not created. Please remember due date must be on or after checkout date.");
+            return;
+        }
+
+        boolean success = SQL.TransactionRentRobot(
+                rentalNumber,
+                customerSSN,
+                robotSerialNumber,
+                checkOutDate.toString(),
+                dueDate.toString());
+
+        if (success) {
+            System.out.println("Rental order information entered successfully.");
+        } else {
+            System.out.println("Rental failed and was rolled back.");
+        }
+    }
+
+    private static void returnEquipmentOld() {
         System.out.println("\n=== Return Equipment ===");
 
         int rentalNumber;
@@ -529,6 +622,39 @@ public class App {
         }
 
         System.out.println("Equipment return stored successfully.");
+    }
+
+    private static void returnEquipment() {
+        System.out.println("\n=== Return Equipment ===");
+
+        int rentalNumber;
+        try {
+            System.out.print("Enter rental number: ");
+            rentalNumber = Integer.parseInt(scanner.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid rental number.");
+            return;
+        }
+
+        RentalOrder order = SQL.getRentalOrder(rentalNumber);
+        if (order == null) {
+            System.out.println("Rental order not found.");
+            return;
+        }
+
+        LocalDate returnDate = readDate("Return date (YYYY-MM-DD): ");
+        if (returnDate == null) {
+            System.out.println("Invalid date, so return is not stored.");
+            return;
+        }
+
+        boolean success = SQL.TransactionReturnEquipment(rentalNumber, returnDate.toString());
+
+        if (success) {
+            System.out.println("Equipment return stored successfully.");
+        } else {
+            System.out.println("Equipment return failed and was rolled back.");
+        }
     }
 
     private static void scheduleDelivery() {
