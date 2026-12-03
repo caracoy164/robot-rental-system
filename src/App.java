@@ -548,11 +548,12 @@ public class App {
         System.out.println("3. Find the most popular manufacturer by the number of robots rented");
         System.out.println("4. Find the most used Driverless Car in the database by delivery distance");
         System.out.println("5. Find the customer who has rented the most robots");
-        System.out.println("6. List all of the robots per manufacturer that were released before a specific year");
+        System.out.println("6. List all of the robot models made by a specific manufacturer that were released before a specific year");
         System.out.println("7. Back to Main Menu");
         System.out.print("Choose an option: ");
 
         String choice = scanner.nextLine();
+        System.out.println("");
 
         switch (choice) {
             case "1":
@@ -564,23 +565,23 @@ public class App {
                     System.out.println("Invalid customer SSN.");
                     return;
                 }
-                String sql1 = "SELECT * FROM Rental_Order WHERE Customer_SSN = ?";
+                String sql1 = "SELECT Robot_Serial_Number, Rental_Number, Check_Out_Date, Return_Date, Status FROM Rental_Order WHERE Customer_SSN = ?";
                 SQL.ps_listRobotsByCustomer(sql1, customerSSN);
                 break;
             case "2":
-                String sql2 = "SELECT Robot_Serial_Number, SUM(JULIANDAY(Return_Date) - JULIANDAY(Check_Out_Date)) AS Total_Rent_Days, COUNT(Rental_Number) AS Times_Rented FROM Rental_Order WHERE Robot_Serial_Number IS NOT NULL AND Check_Out_Date IS NOT NULL AND Return_Date IS NOT NULL GROUP BY Robot_Serial_Number ORDER BY Total_Rent_Days DESC LIMIT 1";
+                String sql2 = "SELECT Robot_Serial_Number, SUM(JULIANDAY(Return_Date) - JULIANDAY(Check_Out_Date)) AS Days_Rented, COUNT(Rental_Number) AS Times_Rented FROM Rental_Order GROUP BY Robot_Serial_Number HAVING SUM(JULIANDAY(Return_Date) - JULIANDAY(Check_Out_Date)) =(SELECT MAX(Days_Rented) FROM (SELECT SUM(JULIANDAY(Return_Date) - JULIANDAY(Check_Out_Date)) AS Days_Rented FROM Rental_Order GROUP BY Robot_Serial_Number)) ORDER BY Times_Rented DESC, Robot_Serial_Number ASC;";
                 SQL.ps_findMostUsedRobot(sql2);
                 break;
             case "3":
-                String sql3 = "SELECT M.Manufacturer_Name FROM Manufacturer AS M JOIN Model AS MO ON M.Manufacturer_Name = MO.Manufacturer_Name JOIN Robot AS R ON MO.Model_Number = R.Robot_Model_Number JOIN Rental_Order AS RO ON R.Robot_Serial_Number = RO.Robot_Serial_Number GROUP BY M.Manufacturer_Name ORDER BY COUNT(RO.Rental_Number) DESC LIMIT 1;";
+                String sql3 = "SELECT M.Manufacturer_Name, COUNT(RO.Rental_Number) AS Robots_Rented FROM Manufacturer AS M JOIN Model AS MO ON M.Manufacturer_Name = MO.Manufacturer_Name JOIN Robot AS R ON MO.Model_Number = R.Robot_Model_Number JOIN Rental_Order AS RO ON R.Robot_Serial_Number = RO.Robot_Serial_Number GROUP BY M.Manufacturer_Name HAVING COUNT(RO.Rental_Number) = (SELECT MAX(Robots_Rented) FROM (SELECT COUNT(RO.Rental_Number) AS Robots_Rented FROM Rental_Order AS RO JOIN Robot AS R ON RO.Robot_Serial_Number = R.Robot_Serial_Number JOIN Model AS MO ON R.Robot_Model_Number = MO.Model_Number JOIN Manufacturer AS M ON MO.Manufacturer_Name = M.Manufacturer_Name GROUP BY M.Manufacturer_Name)) ORDER BY M.Manufacturer_Name ASC;";
                 SQL.ps_findMostPopularManufacturer(sql3);
                 break;
             case "4":
-                String sql4 = "SELECT DC.DC_Serial_Number, DC.License_Plate, SUM(C.Facility_Distance) AS Total_Miles_Driven, COUNT(RO.Robot_Serial_Number) AS Total_Robots_Delivered FROM Driverless_Car AS DC JOIN Rental_Order RO ON DC.DC_Serial_Number = RO.DC_Serial_Number_Dropoff OR DC.DC_Serial_Number = RO.DC_Serial_Number_Pickup JOIN Customer C ON RO.Customer_SSN = C.Customer_SSN GROUP BY DC.DC_Serial_Number, DC.License_Plate ORDER BY Total_Robots_Delivered DESC LIMIT 1;";
+                String sql4 = "SELECT DC.DC_Serial_Number, DC.License_Plate, SUM(C.Facility_Distance) AS Miles_Driven, COUNT(RO.Robot_Serial_Number) AS Robots_Delivered FROM Driverless_Car AS DC JOIN Rental_Order RO ON DC.DC_Serial_Number = RO.DC_Serial_Number_Dropoff OR DC.DC_Serial_Number = RO.DC_Serial_Number_Pickup JOIN Customer C ON RO.Customer_SSN = C.Customer_SSN GROUP BY DC.DC_Serial_Number HAVING SUM(C.Facility_Distance) = (SELECT MAX(Miles_Driven) FROM (SELECT SUM(C.Facility_Distance) AS Miles_Driven FROM Driverless_Car AS DC JOIN Rental_Order RO ON DC.DC_Serial_Number = RO.DC_Serial_Number_Dropoff OR DC.DC_Serial_Number = RO.DC_Serial_Number_Pickup JOIN Customer C ON RO.Customer_SSN = C.Customer_SSN GROUP BY DC.DC_Serial_Number)) ORDER BY Robots_Delivered DESC, DC.DC_Serial_Number ASC;";
                 SQL.ps_findMostUsedDriverlessCar(sql4);
                 break;
             case "5":
-                String sql5 = "SELECT Customer_SSN, COUNT(Robot_Serial_Number) AS Robot_Serial_Number_Count FROM Rental_Order GROUP BY Customer_SSN ORDER BY Robot_Serial_Number_Count DESC LIMIT 1";
+                String sql5 = "SELECT Customer_SSN, COUNT(Robot_Serial_Number) AS Robot_Count FROM Rental_Order GROUP BY Customer_SSN HAVING COUNT(Robot_Serial_Number) = (SELECT MAX(Robot_Count) FROM (SELECT COUNT(Robot_Serial_Number) AS Robot_Count FROM Rental_Order GROUP BY Customer_SSN)) ORDER BY Robot_Count DESC, Customer_SSN ASC;";
                 SQL.ps_findCustomerWithMostRents(sql5);
                 break;
             case "6":
@@ -594,7 +595,8 @@ public class App {
                     System.out.println("Invalid year.");
                     return;
                 }
-                String sql6 = "SELECT Name FROM Manufacturer NATURAL JOIN Model WHERE Manufacturer_Name = ? AND Year < ?";
+                System.out.println("");
+                String sql6 = "SELECT Name, Year FROM Manufacturer NATURAL JOIN Model WHERE Manufacturer_Name = ? AND Year < ? ORDER BY Year ASC, Name ASC;";
                 SQL.ps_listRobotsByManufacturer(sql6, manufacturer, year);
                 break;
             case "7":
