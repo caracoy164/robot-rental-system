@@ -1,12 +1,9 @@
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Scanner;
 import java.sql.SQLException;
 
 public class App {
     private static final Scanner scanner = new Scanner(System.in);
-    private static final ArrayList<Robot> robots = new ArrayList<>();
-    private static final ArrayList<RentalOrder> rentalOrders = new ArrayList<>();
 
     public static void main(String[] args) {
         Database.conn = Database.initializeDB("robot_company.db");
@@ -72,11 +69,10 @@ public class App {
         while (!back) {
             System.out.println("\n=== Manage Robots ===");
             System.out.println("1. Add Robot");
-            System.out.println("2. List Robots");
-            System.out.println("3. Search Robot");
-            System.out.println("4. Edit Robot");
-            System.out.println("5. Delete Robot");
-            System.out.println("6. Back to Main Menu");
+            System.out.println("2. Search Robot");
+            System.out.println("3. Edit Robot");
+            System.out.println("4. Delete Robot");
+            System.out.println("5. Back to Main Menu");
             System.out.print("Choose an option: ");
 
             String choice = scanner.nextLine();
@@ -86,18 +82,15 @@ public class App {
                     addRobot();
                     break;
                 case "2":
-                    listRobots();
-                    break;
-                case "3":
                     searchRobot();
                     break;
-                case "4":
+                case "3":
                     editRobot();
                     break;
-                case "5":
+                case "4":
                     deleteRobot();
                     break;
-                case "6":
+                case "5":
                     back = true;
                     break;
                 default:
@@ -113,11 +106,10 @@ public class App {
         while (!back) {
             System.out.println("\n=== Manage Rental Orders ===");
             System.out.println("1. Add Rental Order");
-            System.out.println("2. List Rental Orders");
-            System.out.println("3. Search Rental Order");
-            System.out.println("4. Edit Rental Order");
-            System.out.println("5. Delete Rental Order");
-            System.out.println("6. Back to Main Menu");
+            System.out.println("2. Search Rental Order");
+            System.out.println("3. Edit Rental Order");
+            System.out.println("4. Delete Rental Order");
+            System.out.println("5. Back to Main Menu");
             System.out.print("Choose an option: ");
 
             String choice = scanner.nextLine();
@@ -127,18 +119,15 @@ public class App {
                     addRentalOrder();
                     break;
                 case "2":
-                    listRentalOrders();
-                    break;
-                case "3":
                     searchRentalOrder();
                     break;
-                case "4":
+                case "3":
                     editRentalOrder();
                     break;
-                case "5":
+                case "4":
                     deleteRentalOrder();
                     break;
-                case "6":
+                case "5":
                     back = true;
                     break;
                 default:
@@ -147,52 +136,7 @@ public class App {
         }
     }
 
-    
-    private static void OldAddRobot() {
-        //not doing any check for any attribute value except for date because foreign key/primary keys in the databse will do it anyway.
-        System.out.print("Serial number: ");
-        String serialNumber = scanner.nextLine().trim();
-
-        System.out.print("Status: ");
-        String status = scanner.nextLine().trim();
-
-        System.out.print("Warranty expiration (YYYY-MM-DD): ");
-        LocalDate warrantyExpiration;
-
-        //checking date, because otherwise the code may except the wrong form of date, just because its a string, but we also want it to be in proper date form, so adding the check here. 
-        try {
-            warrantyExpiration = LocalDate.parse(scanner.nextLine().trim());
-        } catch (Exception e) {
-            //reaches here if date is not valid and so we must exit. 
-            System.out.println("Invalid date. Robot was not added.");
-            return;
-        }
-
-        System.out.print("Robot model number (press Enter to leave blank): ");
-        String robotModelNumber = scanner.nextLine().trim();
-        //inserting null, when robot model is empty. 
-        if(robotModelNumber.isEmpty()){
-            robotModelNumber=null;
-        }
-
-        String robotSql= "INSERT INTO Robot VALUES(?,?,?,?)";
-        SQL.ps_AddRobot(robotSql, serialNumber, status, warrantyExpiration.toString(),robotModelNumber);
-
-        System.out.print("Facility state:");
-        String state = scanner.nextLine().trim();
-
-        System.out.print("Facility city:");
-        String city = scanner.nextLine().trim();
-
-        System.out.print("Facility street adress:");
-        String adress = scanner.nextLine().trim();
-        
-        String assetSql= "INSERT INTO Facility_Assets VALUES(?,?,?,?)";
-        SQL.ps_AddFacilityAsset(assetSql, serialNumber, state, city, adress);
-        System.out.println("Robot added successfully.");
-    }
-
- private static void addRobot() {
+    private static void addRobot() {
         System.out.println("\n=== Add Robot ===");
 
         System.out.print("Serial number: ");
@@ -238,17 +182,6 @@ public class App {
             System.out.println("Robot added successfully.");
         } else {
             System.out.println("Adding robot failed and was rolled back.");
-        }
-    }
-
-    private static void listRobots() {
-        if (robots.isEmpty()) {
-            System.out.println("No robots found.");
-            return;
-        }
-
-        for (Robot robot : robots) {
-            System.out.println(robot);
         }
     }
 
@@ -387,17 +320,6 @@ public class App {
         SQL.ps_AddRentalOrder(sql, rentalNumber, customerSsn, robotSerialNumber,dcPick, dcDrop, checkOutDate.toString(),dueDate.toString(), returnDateStr, status, fees);
     }
 
-    private static void listRentalOrders() {
-        if (rentalOrders.isEmpty()) {
-            System.out.println("No rental orders found.");
-            return;
-        }
-
-        for (RentalOrder order : rentalOrders) {
-            System.out.println(order);
-        }
-    }
-
     private static void searchRentalOrder() {
         int rentalNumber;
 
@@ -500,49 +422,6 @@ public class App {
         }
     }
 
-    private static void rentRobotOld() {
-        System.out.println("\n=== Rent a Robot ===");
-
-        int rentalNumber;
-        try {
-            System.out.print("Enter rental number to edit: ");
-            rentalNumber = Integer.parseInt(scanner.nextLine().trim());
-        } catch (NumberFormatException e) {
-            System.out.println("Invalid rental number.");
-            return;
-        }
-
-        System.out.print("Enter customer SSN: ");
-        String customerSSN = scanner.nextLine().trim();
-
-        System.out.print("Enter robot serial number: ");
-        String robotSerialNumber = scanner.nextLine().trim();
-
-        LocalDate checkOutDate = readDate("Check out date (YYYY-MM-DD): ");
-        if (checkOutDate == null) {
-            System.out.println("Invalid date, so rental order not created.");
-            return;
-        }
-        
-        LocalDate dueDate = readDate("Due date (YYYY-MM-DD): ");
-        if (dueDate == null || dueDate.isBefore(checkOutDate)) {
-            System.out.println("Invalid due date, so rental order not created. Please remeber due date must be on or after checkout date.");
-            return;
-        }
-
-        String rental_sql = "INSERT INTO Rental_Order VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        //creating new rental order, with dcserialnumber for pick up and drop=null, sicne driverless car is not assgined yet, and with fees=0, since its not calculated yet. 
-        SQL.ps_AddRentalOrder(rental_sql, rentalNumber, customerSSN, robotSerialNumber,null, null, checkOutDate.toString(), dueDate.toString(), null, "Active", 0.0);
-        Robot robot = SQL.getRobot(robotSerialNumber);
-        //using update method, instead of creating seperate methods, to updat the status. using current values for all atribute values except for status, to ensure nothing else is changed.
-        if (robot != null) {
-            String updateSql = "UPDATE Robot SET Status = ?, Warranty_Expiration = ?, Robot_Model_Number = ? WHERE Robot_Serial_Number = ?";
-            SQL.ps_UpdateRobot(updateSql, "Rented", robot.getWarrantyExpiration().toString(), robot.getRobotModelNumber(), robotSerialNumber);
-        }
-
-        System.out.println("Rental order information entered successfully.");
-    }
-
     private static void rentRobot() {
         System.out.println("\n=== Rent a Robot ===");
 
@@ -585,43 +464,6 @@ public class App {
         } else {
             System.out.println("Rental failed and was rolled back.");
         }
-    }
-
-    private static void returnEquipmentOld() {
-        System.out.println("\n=== Return Equipment ===");
-
-        int rentalNumber;
-        try {
-            System.out.print("Enter rental number to edit: ");
-            rentalNumber = Integer.parseInt(scanner.nextLine().trim());
-        } catch (NumberFormatException e) {
-            System.out.println("Invalid rental number.");
-            return;
-        }
-
-        RentalOrder order = SQL.getRentalOrder(rentalNumber);
-        if (order == null) {
-            System.out.println("Rental order not found.");
-            return;
-        }
-
-        LocalDate returnDate = readDate("Return date (YYYY-MM-DD): ");
-        if (returnDate == null) {
-            System.out.println("Invalid date, so return is not stored.");
-            return;
-        }
-
-        String rental_sql = "UPDATE Rental_Order SET Check_Out_Date = ?, Due_Date = ?, Return_Date = ?, Status = ?, Fees = ? WHERE Rental_Number = ?";
-        SQL.ps_UpdateRentalOrder(rental_sql, order.getCheckOutDate().toString(), order.getDueDate().toString(), returnDate.toString(), "Returned", order.getFees(), rentalNumber);
-
-        Robot robot = SQL.getRobot(order.getRobotSerialNumber());
-        //reusing update method, with current values of robot, except for status, which is the one we are tyring to update.
-        if (robot != null) {
-            String updateSql = "UPDATE Robot SET Status = ?, Warranty_Expiration = ?, Robot_Model_Number = ? WHERE Robot_Serial_Number = ?";
-            SQL.ps_UpdateRobot(updateSql, "Available", robot.getWarrantyExpiration().toString(), robot.getRobotModelNumber(), robot.getSerialNumber());
-        }
-
-        System.out.println("Equipment return stored successfully.");
     }
 
     private static void returnEquipment() {
@@ -715,7 +557,13 @@ public class App {
         switch (choice) {
             case "1":
                 System.out.println("Enter customer SSN: ");
-                int customerSSN = Integer.parseInt(scanner.nextLine());
+                int customerSSN;
+                try{
+                    customerSSN=Integer.parseInt(scanner.nextLine());
+                }catch (Exception e){
+                    System.out.println("Invalid customer SSN.");
+                    return;
+                }
                 String sql1 = "SELECT * FROM Rental_Order WHERE Customer_SSN = ?";
                 SQL.ps_listRobotsByCustomer(sql1, customerSSN);
                 break;
@@ -728,7 +576,7 @@ public class App {
                 SQL.ps_findMostPopularManufacturer(sql3);
                 break;
             case "4":
-                String sql4 = "SELECT DC.DC_Serial_Number, DC.License_Plate, SUM(C.Facility_Distance) AS Total_Miles_Driven, COUNT(RO.Robot_Serial_Number) AS Total_Robots_Delivered FROM Driverless_Car AS DC JOIN Rental_Order RO ON DC.DC_Serial_Number = RO.DC_Serial_Number JOIN Customer C ON RO.Customer_SSN = C.Customer_SSN GROUP BY DC.DC_Serial_Number, DC.License_Plate ORDER BY Total_Robots_Delivered DESC LIMIT 1;";
+                String sql4 = "SELECT DC.DC_Serial_Number, DC.License_Plate, SUM(C.Facility_Distance) AS Total_Miles_Driven, COUNT(RO.Robot_Serial_Number) AS Total_Robots_Delivered FROM Driverless_Car AS DC JOIN Rental_Order RO ON DC.DC_Serial_Number = RO.DC_Serial_Number_Dropoff OR DC.DC_Serial_Number = RO.DC_Serial_Number_Pickup JOIN Customer C ON RO.Customer_SSN = C.Customer_SSN GROUP BY DC.DC_Serial_Number, DC.License_Plate ORDER BY Total_Robots_Delivered DESC LIMIT 1;";
                 SQL.ps_findMostUsedDriverlessCar(sql4);
                 break;
             case "5":
@@ -739,7 +587,13 @@ public class App {
                 System.out.println("Enter manufacturer: ");
                 String manufacturer = scanner.nextLine().trim();
                 System.out.print("Enter year: ");
-                int year = Integer.parseInt(scanner.nextLine());
+                int year;
+                try{
+                    year=Integer.parseInt(scanner.nextLine());
+                }catch (Exception e){
+                    System.out.println("Invalid year.");
+                    return;
+                }
                 String sql6 = "SELECT Name FROM Manufacturer NATURAL JOIN Model WHERE Manufacturer_Name = ? AND Year < ?";
                 SQL.ps_listRobotsByManufacturer(sql6, manufacturer, year);
                 break;
