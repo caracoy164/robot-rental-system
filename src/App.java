@@ -596,7 +596,7 @@ public class App {
                     return;
                 }
                 System.out.println("");
-                String sql6 = "SELECT Name, Year FROM Manufacturer NATURAL JOIN Model WHERE Manufacturer_Name = ? AND Year < ? ORDER BY Year ASC, Name ASC;";
+                String sql6 = "SELECT DISTINCT M.Name, M.Year FROM Manufacturer NATURAL JOIN Model AS M JOIN Robot AS R ON M.Model_Number = R.Robot_Model_Number WHERE Manufacturer_Name = ? AND Year < ? ORDER BY Year ASC, Name ASC;";
                 SQL.ps_listRobotsByManufacturer(sql6, manufacturer, year);
                 break;
             case "7":
